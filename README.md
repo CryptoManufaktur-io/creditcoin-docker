@@ -9,19 +9,19 @@ If you want the RPC ports exposed locally, use `rpc-shared.yml` in `COMPOSE_FILE
 
 ## Quick Start
 
-The `./<project>d` script can be used as a quick-start:
+The `./creditcoind` script can be used as a quick-start:
 
-`./<project>d install` brings in docker-ce, if you don't have Docker installed already.
+`./creditcoind install` brings in docker-ce, if you don't have Docker installed already.
 
 `cp default.env .env`
 
 `nano .env` and adjust variables as needed, particularly mention-important-vars-here
 
-`./<project>d up`
+`./creditcoind up`
 
 ## Software update
 
-To update the software, run `./<project>d update` and then `./<project>d up`
+To update the software, run `./creditcoind update` and then `./creditcoind up`
 
 ## Customization
 

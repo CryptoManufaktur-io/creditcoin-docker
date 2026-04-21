@@ -1,0 +1,4 @@
+services:
+  creditcoin:
+    ports:
+      - ${RPC_PORT}:9944

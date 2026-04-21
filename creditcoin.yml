@@ -1,0 +1,65 @@
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 100m
+      max-file: "3"
+      tag: '{{.ImageName}}|{{.Name}}|{{.ImageFullID}}|{{.FullID}}'
+
+services:
+  creditcoin:
+    image: gluwa/creditcoin3:${CREDITCOIN_DOCKER_TAG}
+    pull_policy: always
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      - EXTRA_ARGS=${EXTRA_ARGS:-}
+    entrypoint:
+      - docker-entrypoint.sh
+      - /bin/creditcoin3-node
+      - --name=${CREDITCOIN_RPC_NAME}
+      - --prometheus-external
+      - --telemetry-url=${TELEMETRY_URL}
+      - --chain=${CREDITCOIN_CHAIN}
+      - --bootnodes=${BOOTNODES}
+      - --pruning=${PRUNNING}
+      - --base-path=/creditcoin-node/data
+      - --port=30333
+      - --rpc-external
+      - --rpc-cors=all
+      - --rpc-max-connections=${MAX_CONNECTIONS}
+    volumes:
+      - creditcoin-data:/creditcoin-node/data
+      - ./creditcoin/docker-entrypoint.sh:/usr/local/bin/docker-entrypoint.sh
+    ports:
+      - ${P2P_PORT}:30333
+    labels:
+      - metrics.scrape=true
+      - metrics.port=9615
+      - metrics.path=/metrics
+      - metrics.network=creditcoin-rpc
+
+      - traefik.enable=true
+      - traefik.http.routers.${RPC_HOST:-creditcoin}.service=${RPC_HOST:-creditcoin}
+      - traefik.http.routers.${RPC_HOST:-creditcoin}.entrypoints=websecure
+      - traefik.http.routers.${RPC_HOST:-creditcoin}.rule=Host(`${RPC_HOST:-creditcoin}.${DOMAIN}`)
+      - traefik.http.routers.${RPC_HOST:-creditcoin}.tls.certresolver=letsencrypt
+      - traefik.http.routers.${RPC_HOST:-creditcoin}lb.service=${RPC_HOST:-creditcoin}
+      - traefik.http.routers.${RPC_HOST:-creditcoin}lb.entrypoints=websecure
+      - traefik.http.routers.${RPC_HOST:-creditcoin}lb.rule=Host(`${RPC_LB:-creditcoin-lb}.${DOMAIN}`)
+      - traefik.http.routers.${RPC_HOST:-creditcoin}lb.tls.certresolver=letsencrypt
+      - traefik.http.services.${RPC_HOST:-creditcoin}.loadbalancer.server.port=9944
+
+      - traefik.http.routers.${WS_HOST:-creditcoinws}.service=${WS_HOST:-creditcoinws}
+      - traefik.http.routers.${WS_HOST:-creditcoinws}.entrypoints=websecure
+      - traefik.http.routers.${WS_HOST:-creditcoinws}.rule=Host(`${WS_HOST:-creditcoinws}.${DOMAIN}`)
+      - traefik.http.routers.${WS_HOST:-creditcoinws}.tls.certresolver=letsencrypt
+      - traefik.http.routers.${WS_HOST:-creditcoinws}lb.service=${WS_HOST:-creditcoinws}
+      - traefik.http.routers.${WS_HOST:-creditcoinws}lb.entrypoints=websecure
+      - traefik.http.routers.${WS_HOST:-creditcoinws}lb.rule=Host(`${WS_LB:-creditcoinws-lb}.${DOMAIN}`)
+      - traefik.http.routers.${WS_HOST:-creditcoinws}lb.tls.certresolver=letsencrypt
+      - traefik.http.services.${WS_HOST:-creditcoinws}.loadbalancer.server.port=9944
+    <<: *logging
+
+volumes:
+  creditcoin-data:
